@@ -109,18 +109,31 @@ def save(
                 
             msg = commit_msg
             
-            console.print(f"\n[bold yellow]Constructed Commit Message:[/bold yellow]")
-            console.print(f"[dim]----------------------------------------[/dim]")
-            console.print(f"[cyan]{msg}[/cyan]")
-            console.print(f"[dim]----------------------------------------[/dim]")
-            
             if not Confirm.ask("Proceed with this commit?", default=True):
                 console.print("[yellow]Commit aborted by user.[/yellow]")
                 raise typer.Exit(0)
 
         repo.git.add(A=True)
+
+        # Pre-commit secret check
+        try:
+            from bfxpm.security import scan_staged_git
+            staged_findings = scan_staged_git(d)
+            if staged_findings:
+                console.print(f"\n[bold red]🛑 Security Alert:[/bold red] Detected {len(staged_findings)} secret(s) or sensitive credential file(s) in staged files!")
+                for f in staged_findings:
+                    console.print(f"  • [cyan]{f['rule']}[/cyan] in [yellow]{f.get('file', '')}:{f.get('line', '')}[/yellow] ({f.get('masked', '')})")
+                console.print("[bold red]Commit aborted to protect credentials. Use '# bfxpm:ignore' if intentional.[/bold red]")
+                raise typer.Exit(1)
+        except typer.Exit:
+            raise
+        except Exception:
+            pass
+
         repo.index.commit(msg)
         console.print(f"[bold green]✔ Saved snapshot:[/bold green] {msg}")
+    except typer.Exit:
+        raise
     except Exception as e:
         console.print(f"[bold red]Version control failed. Is this a Git repo? {e}[/bold red]")
 

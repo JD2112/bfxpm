@@ -2,8 +2,10 @@
 
 ```{r echo=FALSE, eval=FALSE}
 library(rsconnect)
-rsconnect::setAccountInfo(name='jyotirmoydas',
-   token='BD31E692442D4710F3AB96C45CCF90EC',
-   secret='QgfUQ6WDYhFV8IhwnVbzoB3sxgpjet4t4504cXwn')
+rsconnect::setAccountInfo(
+   name=Sys.getenv('RSCONNECT_NAME', 'your_account'),
+   token=Sys.getenv('RSCONNECT_TOKEN', 'your_token'),
+   secret=Sys.getenv('RSCONNECT_SECRET', 'your_secret')
+)
 deployApp(appDir="app/", appName="essentials")
 ```
