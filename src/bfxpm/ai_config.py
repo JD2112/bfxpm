@@ -28,6 +28,7 @@ class AIConfig:
             "provider": "ollama",
             "model": "gemma2:2b",
             "keys": {},  # Dictionary to store multiple API keys
+            "api_base": None,
             "local_url": "http://localhost:11434",
             "safety": {
                 "require_confirmation": True,
@@ -62,6 +63,14 @@ class AIConfig:
     @model.setter
     def model(self, value: str):
         self._config["model"] = value
+
+    @property
+    def api_base(self) -> Optional[str]:
+        return self._config.get("api_base")
+
+    @api_base.setter
+    def api_base(self, value: Optional[str]):
+        self._config["api_base"] = value or None
 
     def get_api_key(self, provider: Optional[str] = None) -> Optional[str]:
         p = provider or self.provider

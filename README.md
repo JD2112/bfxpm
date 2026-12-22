@@ -52,12 +52,12 @@
 
 ## Agentic AI Integration
 
-BfxPM includes an optional **BioAssistant** (`pip install "bfxpm[ai]"`) powered by [SmolAgents](https://github.com/huggingface/smolagents), supporting local **Ollama** models as well as cloud providers (**Google Gemini** via `google-genai`, and OpenAI, Anthropic, Groq, and Mistral via LiteLLM).
+BfxPM includes an optional **BioAssistant** (`pip install "bfxpm[ai]"`) powered by [SmolAgents](https://github.com/huggingface/smolagents), supporting local **Ollama** models, EU-hosted **Mistral** (EU cloud default), **Google Gemini** (`google-genai`, default `gemini-2.5-flash`), OpenAI, Anthropic, Groq, and **custom** LiteLLM / OpenAI-compatible API models.
 
 - **`bfxpm ai chat`**: Interactive, project-aware assistant that understands your directory structure and metadata.
 - **`bfxpm ai blueprint`**: 15-stage AI specification template suite (`list`, `init`, `prompt`, `generate`).
 - **Safety Layer**: Restricts agent deletion to `SafetyLayer`-backed tools (`safe_remove_path`) with project-root bounds checking, confirmation prompts, and timestamped backups in `.bfxpm/backups/` (unguarded base tools disabled).
-- **Local & Cloud Flexibility**: Configure via `bfxpm ai setup` to use either local (Ollama) or cloud models (API keys stored with owner-only `0o600` permissions).
+- **Local & Cloud Flexibility**: Configure via `bfxpm ai setup` to use local (Ollama), EU cloud (Mistral), major cloud providers, or any custom API endpoint/model (API keys stored with owner-only `0o600` permissions).
 
 ## Installation
 

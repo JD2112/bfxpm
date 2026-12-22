@@ -79,7 +79,12 @@ class BioAssistant:
                 "mistral": "mistral/"
             }
             prefix = prefix_map.get(config.provider, "")
-            self.model = LiteLLMModel(model_id=f"{prefix}{config.model}")
+            model_kwargs = {"model_id": f"{prefix}{config.model}"}
+            if api_key:
+                model_kwargs["api_key"] = api_key
+            if config.api_base:
+                model_kwargs["api_base"] = config.api_base
+            self.model = LiteLLMModel(**model_kwargs)
 
     def run(self, prompt: str):
         """Runs the agent with SafetyLayer-backed tools only (no unguarded base tools)."""

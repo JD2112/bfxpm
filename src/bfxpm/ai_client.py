@@ -73,7 +73,15 @@ class AIClient:
                 "mistral": "mistral/"
             }
             prefix = prefix_map.get(provider, "")
-            response = litellm.completion(model=f"{prefix}{model_name}", messages=messages)
+            kwargs: Dict[str, Any] = {
+                "model": f"{prefix}{model_name}",
+                "messages": messages,
+            }
+            if api_key:
+                kwargs["api_key"] = api_key
+            if self.config.api_base:
+                kwargs["api_base"] = self.config.api_base
+            response = litellm.completion(**kwargs)
             return response.choices[0].message.content
 
     def test_connection(self) -> bool:
@@ -89,6 +97,8 @@ class AIClient:
             elif self.config.provider == "gemini":
                 client = self.get_genai_client()
                 return client is not None
+            elif self.config.provider == "custom":
+                return bool(self.config.model)
             else:
                 # Basic key check for others
                 return self.config.get_api_key() is not None

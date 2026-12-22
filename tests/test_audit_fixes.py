@@ -298,3 +298,45 @@ def test_login_logout_removed():
     assert res.exit_code == 0
     assert " login " not in res.stdout
     assert " logout " not in res.stdout
+
+
+def test_ai_setup_custom_provider_and_api_base(tmp_path):
+    (tmp_path / ".bfxpm").mkdir()
+    with _in_dir(tmp_path):
+        # Choice 7 = custom, confirm = y, api_base, api_key, model_id, auto_backup = y
+        res = runner.invoke(
+            app,
+            ["ai", "setup"],
+            input="7\ny\nhttps://openrouter.ai/api/v1\ndummy-custom-key\nopenrouter/meta-llama/llama-3.3-70b-instruct\ny\n",
+        )
+        assert res.exit_code == 0
+        cfg_path = tmp_path / ".bfxpm" / "ai_config.yaml"
+        assert cfg_path.exists()
+        assert stat.S_IMODE(cfg_path.stat().st_mode) == 0o600
+        cfg = yaml.safe_load(cfg_path.read_text())
+        assert cfg["provider"] == "custom"
+        assert cfg["api_base"] == "https://openrouter.ai/api/v1"
+        assert cfg["model"] == "openrouter/meta-llama/llama-3.3-70b-instruct"
+        assert cfg["keys"]["custom"] == "dummy-custom-key"
+
+
+def test_ai_setup_mistral_eu_default_and_gemini_default(tmp_path):
+    (tmp_path / ".bfxpm").mkdir()
+    with _in_dir(tmp_path):
+        # Choice 2 = mistral (EU cloud default), confirm = y, api_key, accept default model, auto_backup = y
+        res = runner.invoke(
+            app,
+            ["ai", "setup"],
+            input="2\ny\ndummy-mistral-key\n\ny\n",
+        )
+        assert res.exit_code == 0
+        assert "outside the EU" not in res.stdout
+        assert "EU Cloud Provider" in res.stdout
+        cfg = yaml.safe_load((tmp_path / ".bfxpm" / "ai_config.yaml").read_text())
+        assert cfg["provider"] == "mistral"
+        assert cfg["model"] == "mistral-large-latest"
+        assert cfg["api_base"] is None
+
+    ai_cmd_src = (Path(__file__).parent.parent / "src" / "bfxpm" / "commands" / "ai_cmd.py").read_text()
+    assert '"gemini": ("gemini-2.5-flash"' in ai_cmd_src
+

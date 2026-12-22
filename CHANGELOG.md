@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Lightweight Core & Optional Extras (#20)**: Trimmed core dependencies to `typer`, `rich`, `pyyaml`, and `GitPython` (removed unused `python-dotenv`); moved AI SDKs (`google-genai`, `smolagents`, `ollama`, `litellm`) to `bfxpm[ai]` and `mkdocs-material` to `bfxpm[docs]` (plus `bfxpm[all]`) with lazy imports and clear install hints.
 - **CLI Architecture**: Deduplicated root commands into domain groups (`security`, `notebook` with hidden `eln` alias), sorted help alphabetically, and enabled `-h` alongside `--help` globally.
+- **AI Setup Defaults & Custom Provider**: Updated Gemini default to `gemini-2.5-flash` (Anthropic to `claude-sonnet-4-5`), set **Mistral** as the EU-hosted cloud default without a non-EU warning, and added a `custom` provider option supporting arbitrary LiteLLM / OpenAI-compatible model IDs and optional `api_base` URLs.
 - **Metadata Alignment**: Synchronized version `2.0.0` across `pyproject.toml`, `src/bfxpm/__init__.py`, `conda/meta.yaml`, and `CITATION.cff`, and fixed repository URLs in `README.md` and `mkdocs.yml`.
 
 ### Fixed
