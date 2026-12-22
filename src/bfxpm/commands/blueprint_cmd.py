@@ -146,7 +146,7 @@ Generate the complete, high-quality, professional markdown document for this pro
 """
     console.print(f"[cyan]Generating {tpl.stem} with AI provider ({config.provider})...[/cyan]")
     try:
-        response = client.call(context_prompt)
+        response = client.generate_response([{"role": "user", "content": context_prompt}])
         dest_file = Path(output) if output else project_dir / "docs" / "specs" / tpl.name
         dest_file.parent.mkdir(parents=True, exist_ok=True)
         dest_file.write_text(response)

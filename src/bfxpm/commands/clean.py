@@ -33,7 +33,7 @@ def clean_empty(
     protected = {".git", ".bfxpm", ".venv", "__pycache__"}
     empty_dirs = []
     for p in sorted(d.rglob("*"), key=lambda x: len(x.parts), reverse=True):
-        if p.is_dir() and not any(part in protected or part.startswith(".") for part in p.parts):
+        if p.is_dir() and not any(part in protected or part.startswith(".") for part in p.relative_to(d).parts):
             if not any(p.iterdir()):
                 empty_dirs.append(p)
                 

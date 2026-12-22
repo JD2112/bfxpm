@@ -51,26 +51,38 @@ def verify():
     fail = 0
     missing = 0
     
+    root_resolved = d.resolve()
     with open(checksum_file, "r") as f:
         for line in f:
-            if not line.strip(): continue
-            expected_md5, rel_path = line.strip().split("  ")
-            file_path = d / rel_path
-            
+            if not line.strip():
+                continue
+            parts = line.rstrip("\n").split("  ", 1)
+            if len(parts) != 2:
+                console.print(f"[bold red]INVALID ENTRY:[/bold red] {line.strip()}")
+                fail += 1
+                continue
+            expected_md5, rel_path = parts
+            file_path = (root_resolved / rel_path).resolve()
+            if not file_path.is_relative_to(root_resolved):
+                console.print(f"[bold red]SECURITY ERROR:[/bold red] Refusing path outside project root: {rel_path}")
+                fail += 1
+                continue
+
             if not file_path.exists():
                 console.print(f"[bold red]MISSING:[/bold red] {rel_path}")
                 missing += 1
                 continue
-                
+
             actual_md5 = calculate_md5(file_path)
             if actual_md5 == expected_md5:
                 success += 1
             else:
                 console.print(f"[bold red]FAILED:[/bold red] {rel_path} (Mismatch!)")
                 fail += 1
-                
+
     if fail == 0 and missing == 0:
         console.print(f"[bold green]✔ Integrity check passed for {success} files.[/bold green]")
     else:
         console.print(f"\n[bold red]Integrity check failed![/bold red]")
         console.print(f"Passed: {success} | Failed: {fail} | Missing: {missing}")
+        raise typer.Exit(1)

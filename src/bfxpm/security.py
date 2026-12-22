@@ -59,12 +59,14 @@ def scan_file_content(content: str, filename: str = "") -> List[Dict[str, Any]]:
             matches = pattern.finditer(line)
             for m in matches:
                 matched_str = m.group(0)
+                masked = mask_secret(matched_str)
+                safe_snippet = line.strip().replace(matched_str, masked)
                 findings.append({
                     "file": filename,
                     "line": line_idx,
                     "rule": rule_name,
-                    "snippet": line.strip(),
-                    "masked": mask_secret(matched_str),
+                    "snippet": safe_snippet,
+                    "masked": masked,
                 })
 
     return findings
@@ -121,26 +123,52 @@ def scan_directory(
 
 
 def scan_staged_git(repo_dir: Path) -> List[Dict[str, Any]]:
-    """Scan git staged files using GitPython."""
+    """Scan git staged blobs directly from the index using GitPython (fails closed)."""
+    from git import Repo
+
     try:
-        from git import Repo
-        repo = Repo(repo_dir)
-        staged_files = [item.a_path for item in repo.index.diff("HEAD")]
-        if not staged_files:
-            # If repo is fresh with no HEAD, get diff against empty tree
-            try:
-                staged_files = [item.a_path for item in repo.index.diff(repo.head.commit)]
-            except Exception:
-                staged_files = [item[0] for item in repo.index.entries.keys()]
+        repo = Repo(repo_dir, search_parent_directories=True)
+    except Exception as e:
+        raise RuntimeError(f"Not a valid Git repository: {repo_dir}") from e
+
+    repo_root = Path(repo.working_tree_dir) if repo.working_tree_dir else repo_dir
+    try:
+        staged_output = repo.git.diff("--cached", "--name-only", "--diff-filter=ACMR")
+        staged_files = [p for p in staged_output.splitlines() if p]
     except Exception:
-        # Fallback to scanning root dir if git diff cannot be extracted
-        return []
+        # Unborn branch (no HEAD commit yet)
+        staged_files = [item[0] for item in repo.index.entries.keys()]
 
     findings = []
     for rel_path in staged_files:
-        full_path = repo_dir / rel_path
-        if full_path.exists() and full_path.is_file():
-            findings.extend(scan_file(full_path))
+        if is_blocked_file(Path(rel_path).name):
+            findings.append({
+                "file": rel_path,
+                "line": 0,
+                "rule": "Blocked Sensitive File",
+                "snippet": f"Filename '{Path(rel_path).name}' matches security blocklist",
+                "masked": Path(rel_path).name,
+            })
+
+        entry = repo.index.entries.get((rel_path, 0))
+        if entry is None:
+            full_path = repo_root / rel_path
+            if full_path.exists() and full_path.is_file():
+                if full_path.stat().st_size <= 5 * 1024 * 1024:
+                    with open(full_path, "r", encoding="utf-8", errors="ignore") as f:
+                        findings.extend(scan_file_content(f.read(), filename=rel_path))
+            continue
+
+        try:
+            raw = repo.odb.stream(entry.binsha).read()
+        except Exception as e:
+            raise RuntimeError(f"Unable to read staged blob for '{rel_path}': {e}") from e
+
+        if len(raw) > 5 * 1024 * 1024:
+            continue
+
+        content = raw.decode("utf-8", errors="ignore")
+        findings.extend(scan_file_content(content, filename=rel_path))
 
     return findings
 

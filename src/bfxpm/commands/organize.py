@@ -70,9 +70,13 @@ def organize(
         ".qmd": "notebooks",
         # Genomic Data - Raw
         ".fastq": "data/raw_external",
+        ".fastq.gz": "data/raw_external",
         ".fq": "data/raw_external",
+        ".fq.gz": "data/raw_external",
         ".fasta": "data/raw_external",
+        ".fasta.gz": "data/raw_external",
         ".fa": "data/raw_external",
+        ".fa.gz": "data/raw_external",
         ".hifi": "data/raw_external",
         ".fast5": "data/raw_external",
         ".pod5": "data/raw_external",
@@ -81,6 +85,7 @@ def organize(
         ".sam": "data/raw_internal",
         ".cram": "data/raw_internal",
         ".vcf": "data/raw_internal",
+        ".vcf.gz": "data/raw_internal",
         ".bcf": "data/raw_internal",
         ".bed": "data/raw_internal",
         ".gff": "data/raw_internal",
@@ -95,6 +100,7 @@ def organize(
         ".gz": "data/raw_external",
         ".zip": "data/raw_external",
         ".tar": "data/raw_external",
+        ".tar.gz": "data/raw_external",
         ".bz2": "data/raw_external",
         # R / Analysis Data
         ".rdata": "intermediate",
@@ -125,6 +131,7 @@ def organize(
         ".sif": "intermediate", ".img": "intermediate", ".dockerfile": "scripts/docker",
         # Development & Config
         ".lock": "scripts", ".editorconfig": "scripts", ".gitignore": "scripts", ".gitattributes": "scripts", ".config": "scripts",
+        ".makefile": "scripts", ".procfile": "scripts",
     }
 
     # Handle double extensions and special filenames without extensions
@@ -199,6 +206,8 @@ def organize(
                 continue
 
             ext = get_full_extension(file_path)
+            if ext not in mappings:
+                ext = file_path.suffix.lower()
             if ext in mappings:
                 target_sub = mappings[ext]
 

@@ -5,6 +5,7 @@ import webbrowser
 import os
 from pathlib import Path
 from bfxpm.utils import console, get_project_dir, smart_confirm, smart_prompt, CONTEXT_SETTINGS
+from bfxpm.security import is_blocked_file, scan_directory
 
 deposit_app = typer.Typer(
     help="Deposit data/code to public repositories (Zenodo, FigShare, etc.)",
@@ -38,7 +39,8 @@ def list_repositories():
 def prepare(
     output: Path = typer.Option("deposit_bundle.zip", "--output", "-o", help="Name of the zip bundle"),
     include_data: bool = typer.Option(True, "--include-data", help="Include the data/ folder?"),
-    include_results: bool = typer.Option(True, "--include-results", help="Include the results/ folder?")
+    include_results: bool = typer.Option(True, "--include-results", help="Include the results/ folder?"),
+    allow_secrets: bool = typer.Option(False, "--allow-secrets", help="Proceed even if potential secrets are detected"),
 ):
     """
     Produce a clean ZIP bundle of the project for deposition.
@@ -48,32 +50,43 @@ def prepare(
     It ensures your deposit is clean and ready for peer review.
     """
     d = get_project_dir()
+    output_path = (d / output).resolve()
     exclude_dirs = {".git", ".bfxpm", ".venv", "__pycache__", ".pytest_cache", ".DS_Store"}
-    
+
     if not include_data:
         exclude_dirs.add("data")
     if not include_results:
         exclude_dirs.add("results")
 
+    if not allow_secrets:
+        findings = scan_directory(d)
+        if findings:
+            console.print(f"[bold red]🛑 Deposit aborted:[/bold red] Detected {len(findings)} potential secret(s) or blocked file(s):")
+            for f in findings[:10]:
+                console.print(f"  • [cyan]{f['rule']}[/cyan] in [yellow]{f.get('file', '')}[/yellow] ({f.get('masked', '')})")
+            console.print("[yellow]Remove secrets or pass --allow-secrets to override.[/yellow]")
+            raise typer.Exit(1)
+
     console.print(f"[yellow]Preparing deposit bundle: [bold]{output}[/bold]...[/yellow]")
-    
+
     try:
-        with zipfile.ZipFile(d / output, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
             for root, dirs, files in os.walk(d):
                 # Modify dirs in-place to skip excluded directories
-                dirs[:] = [d for d in dirs if d not in exclude_dirs]
-                
+                dirs[:] = [dr for dr in dirs if dr not in exclude_dirs]
+
                 for file in files:
-                    if file in exclude_dirs or file == str(output):
-                        continue
                     file_path = Path(root) / file
+                    if file in exclude_dirs or is_blocked_file(file) or file_path.resolve() == output_path:
+                        continue
                     rel_path = file_path.relative_to(d)
                     zipf.write(file_path, rel_path)
-                    
-        console.print(f"[bold green]✔ Bundle created successfully:[/bold green] {d / output}")
-        console.print(f"[dim]Size: {round((d / output).stat().st_size / (1024*1024), 2)} MB[/dim]")
+
+        console.print(f"[bold green]✔ Bundle created successfully:[/bold green] {output_path}")
+        console.print(f"[dim]Size: {round(output_path.stat().st_size / (1024*1024), 2)} MB[/dim]")
     except Exception as e:
-        console.print(f"[bold red]Failed to create bundle: {e}[/bold red]")
+        console.print(f"[bold red]Failed to create bundle:[/bold red] {e}")
 
 @deposit_app.command()
 def go(repo: str = typer.Argument(..., help="Repository name (e.g., zenodo, figshare)")):

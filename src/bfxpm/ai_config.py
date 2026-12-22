@@ -1,3 +1,4 @@
+import os
 import yaml
 from pathlib import Path
 from typing import Optional, Dict, Any
@@ -41,6 +42,10 @@ class AIConfig:
         
         with open(self.config_path, "w") as f:
             yaml.dump(self._config, f, default_flow_style=False)
+        try:
+            os.chmod(self.config_path, 0o600)
+        except OSError:
+            pass
 
     @property
     def provider(self) -> str:

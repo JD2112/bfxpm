@@ -14,7 +14,7 @@ There is no network server or multi-tenant daemon (`bfxpm` is single-user per in
 - P4 Local operator: authenticated OS user running `bfxpm` in their own workspace. Controls: CLI arguments, flags, environment variables, API keys, and confirmation prompts. Trusted for: intentional file organization, deletions, commits, and pushes within their workspace.
 
 ## Assets
-- A1 Local credentials and API keys: GitHub/cloud token (`~/.bfxpm_credentials`), LLM provider API keys (`.bfxpm/ai_config.yaml` and env vars), and secrets inside project repositories.
+- A1 Local credentials and API keys: LLM provider API keys (`.bfxpm/ai_config.yaml` and env vars), and secrets inside project repositories.
 - A2 Research and raw biological data integrity: raw sequencing files (`data/raw_internal/`, `data/raw_external/`), analysis scripts, and lab notebooks against silent corruption, overwrite, or unconfirmed deletion.
 - A3 Operator shell and workstation privileges: preventing arbitrary command or code execution triggered by untrusted workspace content (`P1`) or model output (`P2`).
 - A4 Repository and deposition hygiene: preventing accidental leakage of credentials, `.env` files, private keys, or sensitive data to public Git remotes or public repositories (Zenodo, FigShare, Dryad).
@@ -43,7 +43,7 @@ There is no network server or multi-tenant daemon (`bfxpm` is single-user per in
   - I1 Core project files (`project.yml`, `README.md`, `logs.qmd`, `.gitignore`) are excluded from automatic file relocation. Enforced: `src/bfxpm/commands/organize.py` `organize`.
   - I2 Deleting the original folder after `bfxpm compress` requires explicit user confirmation. Enforced: `src/bfxpm/commands/misc.py` `compress`.
   - I3 File restoration in `bfxpm map --rollback` prompts before each move unless `--force` is specified. Enforced: `src/bfxpm/commands/map_cmd.py` `create_map`.
-- sinks: `shutil.move`, `shutil.rmtree`, `tarfile.open`, writes to `~/.bfxpm_credentials` and workspace files, `subprocess` calls in `update` and `tree`.
+- sinks: `shutil.move`, `shutil.rmtree`, `tarfile.open`, writes to workspace files, `subprocess` calls in `update` and `tree`.
 
 ### S2 Agentic AI, Tool Execution & Safety Layer
 - paths: `src/bfxpm/agents/**`, `src/bfxpm/ai_client.py`, `src/bfxpm/ai_config.py`, `src/bfxpm/safety.py`, `src/bfxpm/commands/ai_cmd.py`, `src/bfxpm/commands/blueprint_cmd.py`

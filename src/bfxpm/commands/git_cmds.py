@@ -245,17 +245,20 @@ def sync(
         if not remote_path:
             console.print("[bold red]Error:[/bold red] --remote path is required for data sync.")
             raise typer.Exit(1)
-            
+        if remote_path.startswith("-"):
+            console.print(f"[bold red]Error:[/bold red] Invalid --remote path '{remote_path}'.")
+            raise typer.Exit(1)
+
         import subprocess
         data_path = d / "data"
         if not data_path.exists():
             console.print("[yellow]No 'data/' folder to sync.[/yellow]")
             return
-            
+
         console.print(f"[yellow]Syncing data to {remote_path} via Rsync...[/yellow]")
         try:
             # -a: archive mode, -v: verbose, -z: compress, -P: partial/progress
-            subprocess.run(["rsync", "-avzP", str(data_path) + "/", remote_path + "/data/"], check=True)
+            subprocess.run(["rsync", "-avzP", "--", str(data_path) + "/", remote_path + "/data/"], check=True)
             console.print("[bold green]✔ Data sync successful.[/bold green]")
         except subprocess.CalledProcessError as e:
             console.print(f"[bold red]Data sync failed: {e}[/bold red]")
@@ -398,6 +401,8 @@ def bump(
             console.print(f"[bold]New Changelog Section:[/bold]\n{changelog_entry}")
             return
             
+        updated_files = []
+
         # Update pyproject.toml
         pyproject_path = d / "pyproject.toml"
         if pyproject_path.exists():
@@ -406,7 +411,8 @@ def bump(
             new_content = re.sub(r'^(version\s*=\s*["\'])([^"\']*)(["\'])', rf'\g<1>{new_version}\g<3>', content, flags=re.MULTILINE)
             with open(pyproject_path, "w") as f:
                 f.write(new_content)
-                
+            updated_files.append("pyproject.toml")
+
         # Update conda/meta.yaml
         conda_path = d / "conda" / "meta.yaml"
         if conda_path.exists():
@@ -415,7 +421,8 @@ def bump(
             new_content = re.sub(r'(set version\s*=\s*["\'])([^"\']*)(["\'])', rf'\g<1>{new_version}\g<3>', content)
             with open(conda_path, "w") as f:
                 f.write(new_content)
-                
+            updated_files.append("conda/meta.yaml")
+
         # Update src/bfxpm/__init__.py
         init_path = d / "src" / "bfxpm" / "__init__.py"
         if init_path.exists():
@@ -424,7 +431,8 @@ def bump(
             new_content = re.sub(r'^(__version__\s*=\s*["\'])([^"\']*)(["\'])', rf'\g<1>{new_version}\g<3>', content, flags=re.MULTILINE)
             with open(init_path, "w") as f:
                 f.write(new_content)
-                
+            updated_files.append("src/bfxpm/__init__.py")
+
         # Update CHANGELOG.md
         changelog_path = d / "CHANGELOG.md"
         if changelog_path.exists():
@@ -437,9 +445,11 @@ def bump(
                 new_cl_content = cl_content + "\n" + changelog_entry
             with open(changelog_path, "w") as f:
                 f.write(new_cl_content)
-                
+            updated_files.append("CHANGELOG.md")
+
         # Commit & tag
-        repo.git.add("pyproject.toml", "conda/meta.yaml", "src/bfxpm/__init__.py", "CHANGELOG.md")
+        if updated_files:
+            repo.git.add(*updated_files)
         commit_msg = f"chore: release v{new_version}"
         repo.index.commit(commit_msg)
         

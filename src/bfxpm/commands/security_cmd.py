@@ -40,8 +40,16 @@ def scan_secrets_cmd(
     findings = []
 
     if staged:
-        repo_dir = get_project_dir() if (get_project_dir() / ".git").exists() else target
-        findings = scan_staged_git(repo_dir)
+        if path != ".":
+            repo_dir = target
+        else:
+            proj = get_project_dir()
+            repo_dir = proj if (proj / ".git").exists() else target
+        try:
+            findings = scan_staged_git(repo_dir)
+        except RuntimeError as e:
+            console.print(f"[bold red]Security scan failed:[/bold red] {e}")
+            raise typer.Exit(1)
     elif target.is_file():
         findings = scan_file(target)
     elif target.is_dir():
@@ -51,7 +59,7 @@ def scan_secrets_cmd(
         raise typer.Exit(1)
 
     if as_json:
-        console.print(json.dumps(findings, indent=2))
+        typer.echo(json.dumps(findings, indent=2))
         if ci and findings:
             raise typer.Exit(1)
         return

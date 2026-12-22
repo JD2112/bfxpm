@@ -106,15 +106,17 @@ def ask(prompt: str = typer.Argument(..., help="The question or task for the AI"
     config = AIConfig()
     client = AIClient(config)
     
-    if not client.test_connection():
-        console.print("[red]Error:[/red] Could not connect to AI service. Run 'bfxpm ai setup' first.")
-        return
+    try:
+        if not client.test_connection():
+            console.print("[red]Error:[/red] Could not connect to AI service. Run 'bfxpm ai setup' first.")
+            return
 
-    assistant = BioAssistant(config, client)
-    
-    # smolagents does its own printing, so we just call run
-    response = assistant.run(prompt)
-    
+        assistant = BioAssistant(config, client)
+        response = assistant.run(prompt)
+    except (RuntimeError, ImportError) as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(1)
+
     console.print(Panel(Markdown(str(response)), title="Final Answer", border_style="blue"))
 
 @ai_app.command("chat")
@@ -128,19 +130,27 @@ def chat():
     config = AIConfig()
     client = AIClient(config)
     
-    if not client.test_connection():
-        console.print("[red]Error:[/red] Could not connect to AI service. Run 'bfxpm ai setup' first.")
-        return
+    try:
+        if not client.test_connection():
+            console.print("[red]Error:[/red] Could not connect to AI service. Run 'bfxpm ai setup' first.")
+            return
 
-    assistant = BioAssistant(config, client)
-    
+        assistant = BioAssistant(config, client)
+    except (RuntimeError, ImportError) as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(1)
+
     console.print(Panel("Welcome to [bold cyan]BfxPMAI Chat[/bold cyan]\nType 'exit' to quit.", border_style="green"))
-    
+
     while True:
         user_input = typer.prompt("You")
         if user_input.lower() in ["exit", "quit"]:
             break
-            
-        response = assistant.run(user_input)
+
+        try:
+            response = assistant.run(user_input)
+        except (RuntimeError, ImportError) as e:
+            console.print(f"[bold red]Error:[/bold red] {e}")
+            raise typer.Exit(1)
         # Note: smolagents CodeAgent prints the thought panels internally
         console.print(Panel(Markdown(str(response)), title="BioAssistant Final Answer", border_style="blue"))

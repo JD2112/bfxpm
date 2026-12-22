@@ -58,12 +58,15 @@ def tree_cmd(
     
     if pager:
         # On Unix systems, 'less -R' is needed to show ANSI colors
-        old_less = os.environ.get("LESS", "")
+        old_less = os.environ.get("LESS")
         os.environ["LESS"] = "-R"
         try:
             with console.pager(styles=True):
                 console.print(tree_obj)
         finally:
-            os.environ["LESS"] = old_less
+            if old_less is None:
+                os.environ.pop("LESS", None)
+            else:
+                os.environ["LESS"] = old_less
     else:
         console.print(tree_obj)

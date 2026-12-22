@@ -270,7 +270,7 @@ Standard BfxPM directory structure:
                 citation_path.write_text(c_text)
 
             for p in project_dir.rglob("*"):
-                if p.is_file():
+                if p.is_file() and p.name != "README.md" and ".git" not in p.parts:
                     try:
                         text = p.read_text(encoding="utf-8")
                         if "JD2112" in text:

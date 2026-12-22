@@ -18,7 +18,10 @@ class AIClient:
             if not api_key:
                 raise ValueError("Gemini API key not configured. Run 'bfxpm ai setup'.")
             
-            from google import genai
+            try:
+                from google import genai
+            except ImportError as e:
+                raise RuntimeError('Missing AI dependency. Install optional AI extras with: pip install "bfxpm[ai]"') from e
             self._genai_client = genai.Client(api_key=api_key)
             return self._genai_client
         
@@ -30,7 +33,10 @@ class AIClient:
         model_name = self.config.model
 
         if provider == "ollama":
-            import ollama
+            try:
+                import ollama
+            except ImportError as e:
+                raise RuntimeError('Missing AI dependency. Install optional AI extras with: pip install "bfxpm[ai]"') from e
             response = ollama.chat(model=model_name, messages=messages)
             return response['message']['content']
         
@@ -44,8 +50,10 @@ class AIClient:
         
         else:
             # Use LiteLLM for OpenAI, Anthropic, etc.
-            import os
-            import litellm
+            try:
+                import litellm
+            except ImportError as e:
+                raise RuntimeError('Missing AI dependency. Install optional AI extras with: pip install "bfxpm[ai]"') from e
             api_key = self.config.get_api_key()
             if api_key:
                 env_map = {
@@ -72,7 +80,10 @@ class AIClient:
         """Verifies connection to the local or cloud service."""
         try:
             if self.config.provider == "ollama":
-                import ollama
+                try:
+                    import ollama
+                except ImportError as e:
+                    raise RuntimeError('Missing AI dependency. Install optional AI extras with: pip install "bfxpm[ai]"') from e
                 ollama.list()
                 return True
             elif self.config.provider == "gemini":

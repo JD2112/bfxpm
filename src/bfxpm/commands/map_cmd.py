@@ -42,33 +42,44 @@ def create_map(
         
         # We need to find where these files are currently.
         # This is a bit "search intensive" but safe for bioinformatics projects.
-        current_files_map = {}
+        root_resolved = d.resolve()
+        current_files_map: dict[str, list[Path]] = {}
         for p in d.rglob("*"):
             if p.is_file():
-                current_files_map[p.name] = p
-                
+                current_files_map.setdefault(p.name, []).append(p)
+
         for original_rel_path in original_files:
             orig_path = Path(original_rel_path)
             filename = orig_path.name
-            
+
+            dest_path = (root_resolved / orig_path).resolve()
+            if not dest_path.is_relative_to(root_resolved):
+                console.print(f"[bold red]Security error:[/bold red] Refusing to rollback outside project root: {original_rel_path}")
+                fail_count += 1
+                continue
+
             # Find where it is now
-            current_path = current_files_map.get(filename)
-            
-            if current_path:
-                dest_path = d / orig_path
-                
+            matches = current_files_map.get(filename, [])
+            if len(matches) > 1:
+                console.print(f"[yellow]Skipping ambiguous filename '{filename}' ({len(matches)} matches found).[/yellow]")
+                fail_count += 1
+                continue
+
+            if len(matches) == 1:
+                current_path = matches[0]
+
                 # If it's already there, skip
-                if current_path.resolve() == dest_path.resolve():
+                if current_path.resolve() == dest_path:
                     continue
-                    
+
                 if not force:
                     confirm = typer.confirm(f"Move {filename} back to {original_rel_path}?")
                     if not confirm:
                         continue
-                
+
                 # Ensure directory exists
                 dest_path.parent.mkdir(parents=True, exist_ok=True)
-                
+
                 try:
                     shutil.move(str(current_path), str(dest_path))
                     success_count += 1

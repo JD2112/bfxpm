@@ -1,5 +1,4 @@
 import typer
-import inspect
 from bfxpm import __version__
 from bfxpm.commands.init_cmd import init_app
 from bfxpm.commands.scan import scan
@@ -12,8 +11,6 @@ from bfxpm.commands.git_cmds import save, history, sync, bump
 from bfxpm.commands.tree import tree_cmd
 from bfxpm.commands.misc import (
     compress,
-    login,
-    logout,
     run_history,
     show,
     report,
@@ -65,8 +62,6 @@ def callback(ctx: typer.Context):
         console.print(ctx.get_help())
         raise typer.Exit()
 
-from bfxpm.commands.ai_cmd import ai_app
-
 # Alphabetical command registrations
 app.add_typer(ai_app, name="ai", help="Agentic AI for bioinformatics project management")
 app.command(name="bump")(bump)
@@ -84,8 +79,6 @@ app.command(name="guard", hidden=True)(scan_secrets_cmd)
 app.command(name="history")(history)
 app.command(name="init")(init_app)
 app.command(name="install-hook", hidden=True)(install_hook_cmd)
-app.command(name="login")(login)
-app.command(name="logout")(logout)
 app.command(name="map")(create_map)
 app.command(name="modify")(modify)
 app.add_typer(notebook_app, name="notebook", help="Manage and document bioinformatics lab notebooks")

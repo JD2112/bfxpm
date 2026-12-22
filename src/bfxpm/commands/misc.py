@@ -1,3 +1,4 @@
+import html as html_lib
 import typer
 import shutil
 import tarfile
@@ -28,22 +29,6 @@ def compress(target: str = typer.Argument("intermediate", help="Folder to compre
     if smart_confirm("Delete the original uncompressed folder?"):
         shutil.rmtree(target_path)
         console.print("[green]Original folder deleted.[/green]")
-
-def login(token: str = typer.Argument(..., help="Your GitHub Personal Access Token or Cloud API key")):
-    """Save GitHub/Cloud token locally."""
-    cred_file = Path.home() / ".bfxpm_credentials"
-    with open(cred_file, "w") as f:
-         f.write(token)
-    console.print("[bold green]✔ Logged in locally.[/bold green]")
-
-def logout():
-    """Remove locally saved credentials."""
-    cred_file = Path.home() / ".bfxpm_credentials"
-    if cred_file.exists():
-        cred_file.unlink()
-        console.print("[bold green]✔ Logged out.[/bold green]")
-    else:
-        console.print("[yellow]No credentials found.[/yellow]")
 
 def run_history(save: bool = False):
     """Extract complex bioinformatics commands from shell history."""
@@ -246,12 +231,12 @@ def list_projects(
         for p in projects:
             rows += f"""
             <tr>
-                <td><strong>{p['name']}</strong></td>
-                <td>{p['author']}</td>
-                <td>{p['created']}</td>
-                <td>{p['modified']}</td>
-                <td>{p['files']}</td>
-                <td style="font-size: 0.8em; color: gray;">{p['path']}</td>
+                <td><strong>{html_lib.escape(str(p['name']))}</strong></td>
+                <td>{html_lib.escape(str(p['author']))}</td>
+                <td>{html_lib.escape(str(p['created']))}</td>
+                <td>{html_lib.escape(str(p['modified']))}</td>
+                <td>{html_lib.escape(str(p['files']))}</td>
+                <td style="font-size: 0.8em; color: gray;">{html_lib.escape(str(p['path']))}</td>
             </tr>
             """
         
@@ -307,6 +292,11 @@ def update():
             [sys.executable, "-m", "pip", "install", "-U", "bfxpm"],
             capture_output=True, text=True
         )
+        if result.returncode != 0:
+            console.print(f"[bold red]Update failed (exit code {result.returncode}).[/bold red]")
+            if result.stderr:
+                console.print(f"[dim]{result.stderr.strip()}[/dim]")
+            raise typer.Exit(1)
         if "Successfully installed" in result.stdout:
             # Extract the new version from pip output
             for part in result.stdout.split():
@@ -323,6 +313,8 @@ def update():
             
         if result.stderr:
             console.print(f"[dim]{result.stderr.strip()}[/dim]")
+    except typer.Exit:
+        raise
     except FileNotFoundError:
         console.print("[bold red]Error: pip not found. Please ensure pip is installed.[/bold red]")
     except Exception as e:

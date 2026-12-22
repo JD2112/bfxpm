@@ -15,6 +15,50 @@ from bfxpm.utils import console, get_project_dir, smart_confirm, smart_prompt, C
 
 notebook_app = typer.Typer(help="Manage and document bioinformatics lab notebooks", rich_markup_mode="rich", context_settings=CONTEXT_SETTINGS)
 
+
+class _YamlTag:
+    """Opaque wrapper to round-trip unknown YAML tags (e.g. !!python/name:...) safely."""
+
+    def __init__(self, tag: str, value):
+        self.tag = tag
+        self.value = value
+
+
+class _MkDocsLoader(yaml.SafeLoader):
+    pass
+
+
+class _MkDocsDumper(yaml.SafeDumper):
+    pass
+
+
+def _make_unknown_tag_constructor(prefix: str):
+    def _construct(loader, tag_suffix, node):
+        full_tag = f"{prefix}{tag_suffix}"
+        if isinstance(node, yaml.ScalarNode):
+            val = loader.construct_scalar(node)
+        elif isinstance(node, yaml.SequenceNode):
+            val = loader.construct_sequence(node, deep=True)
+        elif isinstance(node, yaml.MappingNode):
+            val = loader.construct_mapping(node, deep=True)
+        else:
+            val = None
+        return _YamlTag(full_tag, val)
+    return _construct
+
+
+def _represent_yaml_tag(dumper, data: _YamlTag):
+    if isinstance(data.value, list):
+        return dumper.represent_sequence(data.tag, data.value)
+    if isinstance(data.value, dict):
+        return dumper.represent_mapping(data.tag, data.value)
+    return dumper.represent_scalar(data.tag, str(data.value))
+
+
+_MkDocsLoader.add_multi_constructor("tag:yaml.org,2002:python/", _make_unknown_tag_constructor("tag:yaml.org,2002:python/"))
+_MkDocsLoader.add_multi_constructor("!", _make_unknown_tag_constructor("!"))
+_MkDocsDumper.add_representer(_YamlTag, _represent_yaml_tag)
+
 def slugify(text: str) -> str:
     """Convert text to a safe filename slug using underscores."""
     text = text.lower()
@@ -565,7 +609,7 @@ def sync_notebooks():
     # Update mkdocs.yml navigation
     try:
         with open(mkdocs_file, "r") as f:
-            mkdocs_config = yaml.safe_load(f) or {}
+            mkdocs_config = yaml.load(f, Loader=_MkDocsLoader) or {}
             
         if "nav" in mkdocs_config:
             nav = mkdocs_config["nav"]
@@ -595,7 +639,7 @@ def sync_notebooks():
             mkdocs_config["nav"] = nav
             
             with open(mkdocs_file, "w") as f:
-                yaml.dump(mkdocs_config, f, sort_keys=False)
+                yaml.dump(mkdocs_config, f, Dumper=_MkDocsDumper, sort_keys=False)
                 
             console.print("[bold green]✔ Updated mkdocs.yml navigation with synced notebook entries.[/bold green]")
     except Exception as e:
