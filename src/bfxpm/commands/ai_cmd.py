@@ -1,8 +1,24 @@
 import typer
-from bfxpm.utils import console, smart_prompt, smart_confirm
+from bfxpm.utils import console, smart_prompt, smart_confirm, CONTEXT_SETTINGS
 from bfxpm.ai_config import AIConfig
 
-ai_app = typer.Typer(help="Agentic AI for bioinformatics project management")
+from bfxpm.commands.blueprint_cmd import (
+    list_blueprints,
+    init_blueprints,
+    show_prompt,
+    generate_blueprint_doc,
+)
+
+ai_app = typer.Typer(help="Agentic AI for bioinformatics project management and specifications", context_settings=CONTEXT_SETTINGS)
+
+blueprint_app = typer.Typer(help="15-Stage AI Blueprint & Specification Suite for AI-assisted development", context_settings=CONTEXT_SETTINGS)
+blueprint_app.command("list")(list_blueprints)
+blueprint_app.command("init")(init_blueprints)
+blueprint_app.command("prompt")(show_prompt)
+blueprint_app.command("generate")(generate_blueprint_doc)
+
+ai_app.add_typer(blueprint_app, name="blueprint", help="15-Stage AI Blueprint & Specification Suite")
+ai_app.add_typer(blueprint_app, name="spec", help="Alias for AI Blueprint & Specification Suite")
 
 @ai_app.command("setup")
 def setup():
