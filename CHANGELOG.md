@@ -10,17 +10,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Electronic Lab Notebook (`bfxpm notebook`)**: Create, list, capture modified files/checksums, convert entries to Quarto (`.qmd`), and sync notebooks to MkDocs, backed by 10 domain templates.
 - **AI Blueprint Suite (`bfxpm ai blueprint` / `spec`)**: 15-stage AI specification templates with `list`, `init`, `prompt`, and `generate` subcommands.
-- **Repository Security (`bfxpm security`)**: Secret and credential scanner (`scan` / `guard`), pre-commit hook installer (`hook`), and GitHub Actions security workflow.
-- **Non-interactive Initialization & Cleanup**: Scriptable `bfxpm init` flags, automatic `README.md` generation with `bfxpm` version attribution, and `bfxpm clean empty` / `organize --clean-empty`.
-- **CI & Pre-commit**: Added GitHub Actions test matrix (`.github/workflows/ci.yml`) and `.pre-commit-config.yaml`.
+- **Repository Security (`bfxpm security`)**: Secret and credential scanner (`scan` / `guard`), pre-commit hook installer (`hook`), GitHub Actions security workflow, and `THREAT-MODEL.md`.
+- **Non-interactive Initialization & Cleanup**: Scriptable `bfxpm init --yes` flags, automatic `README.md` generation with `bfxpm` version attribution, and `bfxpm clean empty` / `organize --clean-empty`.
+- **CI, Pre-commit & Regression Tests**: Added GitHub Actions test matrix (`.github/workflows/ci.yml`, Python 3.10–3.13 on Ubuntu/macOS), `.pre-commit-config.yaml`, and 17 regression tests in `tests/test_audit_fixes.py` (55 tests total).
 
 ### Changed
+- **Lightweight Core & Optional Extras (#20)**: Trimmed core dependencies to `typer`, `rich`, `pyyaml`, and `GitPython` (removed unused `python-dotenv`); moved AI SDKs (`google-genai`, `smolagents`, `ollama`, `litellm`) to `bfxpm[ai]` and `mkdocs-material` to `bfxpm[docs]` (plus `bfxpm[all]`) with lazy imports and clear install hints.
 - **CLI Architecture**: Deduplicated root commands into domain groups (`security`, `notebook` with hidden `eln` alias), sorted help alphabetically, and enabled `-h` alongside `--help` globally.
 - **Metadata Alignment**: Synchronized version `2.0.0` across `pyproject.toml`, `src/bfxpm/__init__.py`, `conda/meta.yaml`, and `CITATION.cff`, and fixed repository URLs in `README.md` and `mkdocs.yml`.
 
+### Fixed
+- **`bfxpm organize`**: Added routing for double extensions (`.fastq.gz`, `.fq.gz`, `.fasta.gz`, `.fa.gz`, `.vcf.gz`, `.tar.gz`, `Makefile`, `Procfile`) with single-suffix fallback.
+- **`bfxpm ai blueprint generate`**: Fixed `AttributeError` by calling `AIClient.generate_response(...)`.
+- **`bfxpm bump`**: Stage only files that exist and were updated so `bump` works in any repository.
+- **`bfxpm notebook sync`**: Preserve Material for MkDocs `!!python/name:` YAML tags safely without executing Python code.
+- **`bfxpm clean empty`**: Check relative path parts so projects under hidden parent directories clean properly.
+- **`bfxpm init --with-git --github-user`**: Preserve the BfxPM attribution link in `README.md`.
+- **`bfxpm update` & `bfxpm tree`**: Exit non-zero on `pip` failure and avoid leaking `LESS=""` when unset.
+
 ### Security
-- Replaced hardcoded credentials in `src/bfxpm/assets/git-essentials/rsconnect.md` with environment variable lookups.
-- Updated `SECURITY.md` vulnerability reporting policy.
+- Wired `SafetyLayer` into `BioAssistant` tools (`safe_remove_path`) and disabled unguarded `CodeAgent` base tools (`add_base_tools=False`).
+- Hardened secret scanner: mask matched secrets inside `--json` `"snippet"` output, emit valid unwrapped JSON, scan staged Git index blobs directly, fail closed on invalid Git repositories, and honor explicit `path`.
+- Enforced project-root containment (`is_relative_to`) in `bfxpm map --rollback` and `bfxpm checksum verify`, and skipped ambiguous duplicate basenames during rollback.
+- Added secret screening, blocked-file exclusion, and resolved-path self-zip protection to `bfxpm deposit prepare`.
+- Validated SRA accessions (`[SED]RR\d+`), rejected `-`-prefixed `--remote` values, and added `--` option terminators for `fastq-dump` and `rsync`.
+- Restricted `.bfxpm/ai_config.yaml` permissions to `0o600`, HTML-escaped `bfxpm projects --html`, scrubbed hardcoded credentials in `src/bfxpm/assets/git-essentials/rsconnect.md`, and updated `SECURITY.md`.
+
+### Removed
+- Removed unused `bfxpm login` and `bfxpm logout` commands and their plaintext `~/.bfxpm_credentials` file.
 
 ## [1.0.1] - 2026-04-23
 

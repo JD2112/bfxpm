@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/JD2112/bfxpm/main/assets/bfxpm_logo.png" width="300" alt="BfxPM Logo">
 </p>
 
-[![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/release/python-3130/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/release/python-3100/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Conda](https://img.shields.io/badge/install%20with-conda-green.svg)](https://anaconda.org/bioconda/bfxpm)
 [![Standards: FAIR](https://img.shields.io/badge/Standards-FAIR-orange.svg)](https://www.nature.com/articles/sdata201618)
@@ -26,7 +26,7 @@
   <img src="assets/bfxpm_organize_demo.gif" width="700" alt="BfxPM Organize Demo">
 </p>
 
-- **`bfxpm organize`**: A specialized detection engine that routes sequences, alignments, and reports (PDF/HTML) into dedicated subfolders (`results/reports` vs `results/figures`).
+- **`bfxpm organize`**: A specialized detection engine that routes sequences, alignments, compressed formats (`.fastq.gz`, `.vcf.gz`, `.tar.gz`), and reports (PDF/HTML) into dedicated subfolders (`results/reports` vs `results/figures`).
 - **Outside-In Vacuum**: Run organization from a parent folder to "vacuum" messy files into your project structure.
 - **`bfxpm map --rollback`**: Take immutable snapshots of your project state and revert instantly.
 - **`bfxpm save` (Conventional Commits)**: Commitizen-style interactive prompter ensuring standardized conventional commit messages.
@@ -43,28 +43,36 @@
 
 - **`bfxpm checksum`**: Full manifest management to detect bit-rot in massive datasets.
 - **`bfxpm flow`**: Record interactive terminal sessions into reproducible shell scripts.
-- **`bfxpm deposit`**: One-command preparation for deposition to Zenodo, FigShare, and Dryad.
+- **`bfxpm deposit`**: One-command preparation for deposition to Zenodo, FigShare, and Dryad (with secret screening and blocked-file exclusion).
+
+### Lab Notebook & Security
+
+- **`bfxpm notebook`**: Automated Electronic Lab Notebook (`new`, `capture`, `convert` to Quarto `.qmd`, `sync` to MkDocs) capturing Git commit hash, active environment, system info, and SHA-256 checksums of modified files.
+- **`bfxpm security`**: Built-in secret and credential scanner (`scan`, `hook`, `--staged --ci`, `--json`) with pre-commit and GitHub Actions integration.
 
 ## Agentic AI Integration
 
-BfxPM now features a built-in **BioAssistant** powered by [SmolAgents](https://github.com/huggingface/smolagents) and the **Gemini 1.5 Pro/Flash** SDK.
+BfxPM includes an optional **BioAssistant** (`pip install "bfxpm[ai]"`) powered by [SmolAgents](https://github.com/huggingface/smolagents), supporting local **Ollama** models as well as cloud providers (**Google Gemini** via `google-genai`, and OpenAI, Anthropic, Groq, and Mistral via LiteLLM).
 
-- **`bfxpm ai chat`**: Interactive, project-aware assistant that understands your directory structure and data types.
-- **Transparent Reasoning**: Real-time "Internal Thoughts" display shows the agent's logic before it acts.
-- **Safety Interceptor**: Automatically intercepts destructive commands (like `rm`), creates timestamped backups in `.bfxpm/backups/`, and requires manual confirmation.
-- **Local & Cloud Flexibility**: Configure via `bfxpm ai setup` to use either local (Ollama) or cloud models.
+- **`bfxpm ai chat`**: Interactive, project-aware assistant that understands your directory structure and metadata.
+- **`bfxpm ai blueprint`**: 15-stage AI specification template suite (`list`, `init`, `prompt`, `generate`).
+- **Safety Layer**: Restricts agent deletion to `SafetyLayer`-backed tools (`safe_remove_path`) with project-root bounds checking, confirmation prompts, and timestamped backups in `.bfxpm/backups/` (unguarded base tools disabled).
+- **Local & Cloud Flexibility**: Configure via `bfxpm ai setup` to use either local (Ollama) or cloud models (API keys stored with owner-only `0o600` permissions).
 
 ## Installation
 
 ### Prerequisites
 
-- Python 3.13+ (Recommended)
+- Python 3.10+ (3.13 recommended)
 - Conda (Optional, for `bfxpm env` features)
 
 ### via Pip
 
 ```bash
-pip install bfxpm
+pip install bfxpm              # Core CLI (lightweight: typer, rich, pyyaml, GitPython)
+pip install "bfxpm[ai]"        # Optional Agentic AI assistant (smolagents, ollama, google-genai, litellm)
+pip install "bfxpm[docs]"      # Optional MkDocs Material documentation support
+pip install "bfxpm[all]"       # Core + AI + Docs
 ```
 
 ### via Conda
@@ -102,9 +110,10 @@ bfxpm organize  # Automatically routes files and asks about unknown folders
 **4. Visualize & Document:**
 
 ```bash
-bfxpm tree --all  # View all files including hidden .git/
-bfxpm report      # Generate a comprehensive project status report
-bfxpm exit        # Safely exit the BfxPM session
+bfxpm tree --all              # View all files including hidden .git/
+bfxpm notebook new "Initial QC"
+bfxpm security scan           # Check for accidentally exposed secrets
+bfxpm report                  # Generate a comprehensive project status report
 ```
 
 ---
@@ -115,9 +124,10 @@ bfxpm exit        # Safely exit the BfxPM session
 
 BfxPM follows a modular, production-grade architecture:
 
-- `src/bfxpm/agents/`: AI agent logic and safety interceptors.
+- `src/bfxpm/agents/`: Optional AI agent logic and `SafetyLayer`-backed tools.
 - `src/bfxpm/commands/`: Individual CLI command modules.
-- `scripts/publish.py`: One-touch interactive publishing to PyPI and Anaconda.
+- `src/bfxpm/security.py`: Secret scanning, staged Git-index inspection, and pre-commit hook installer.
+- `tests/`: Automated `pytest` suite (55 tests).
 
 ### Developer Environment
 
@@ -147,9 +157,9 @@ Jyotirmoy Das. (2026). JD2112/bfxpm: Bioinformatician's Project Manager (v1.0.1)
 
 ## Developer's Notes
 
-- **Python 3.13 Upgrade**: Migrated to Python 3.13 to leverage the latest performance improvements and resolver features.
-- **SDK Transition**: Switched to the `google-genai` unified SDK for more robust Gemini integrations.
-- **Safety First**: Destructive command interception is now a core part of the codebase to prevent accidental data loss in large-scale bioinformatic projects.
+- **Python 3.10+ (Tested through 3.13)**: Core CLI is verified across Python 3.10–3.13 on Linux and macOS in GitHub Actions CI.
+- **Lightweight Core**: AI (`google-genai`, `smolagents`, `ollama`, `litellm`) and documentation (`mkdocs-material`) dependencies are optional extras (`bfxpm[ai]`, `bfxpm[docs]`, `bfxpm[all]`).
+- **Safety First**: Repository secret scanning, `THREAT-MODEL.md`, bounds-checked file operations, and `SafetyLayer`-backed AI tools protect research data and credentials.
 
 ---
 
