@@ -13,21 +13,45 @@ hide:
 ## Detailed Workflow
 
 ### 1. Project Initialization
-The `bfxpm init` command is your first step. It sets up a standard, industry-compliant directory structure that separates raw data from code and results.
+The `bfxpm init` command is your first step. It sets up a standard, industry-compliant directory structure that separates raw data from code and results, automatically generates an initial `README.md` with version provenance, and optionally configures Git and MkDocs documentation.
 
 ```bash
+# Interactive mode (prompts for configuration):
 bfxpm init
+
+# Non-interactive / Scripted mode (ideal for CI/CD and automation):
+bfxpm init --name my_project --author "Jane Doe" --email "jane@example.com" --yes --with-git --without-mkdocs
 ```
 
-**Key Steps during Init:**
+**Options for `bfxpm init`:**
 
-- **Author Information**: Used to populate `project.yml`, `LICENSE`, and `CITATION.cff`.
-- **Git Initialization**: If you opt for Git, BfxPM will scaffold a comprehensive repository including:
+| Option | Shorthand | Description |
+| :--- | :--- | :--- |
+| `--name`, `--project-name` | `-n` | Directory name for the new project |
+| `--author` | `-a` | Full name of the project author |
+| `--email` | `-e` | Author email address (used in `SECURITY.md`) |
+| `--with-mkdocs` / `--without-mkdocs` | | Explicitly enable or disable MkDocs documentation scaffolding |
+| `--with-git` / `--without-git` | | Explicitly enable or disable Git repository initialization |
+| `--with-security-hook` / `--without-security-hook` | | Install automated secret-scanning pre-commit hook during initialization |
+| `--github-user` | | GitHub username (used to configure repo links and templates) |
+| `--orcid` | | ORCID ID for scientific attribution in `CITATION.cff` |
+| `--yes`, `--non-interactive` | `-y` | Run without interactive prompts (uses defaults or supplied flags) |
+
+**Key Scaffolding Features:**
+
+- **README Generation**: Auto-creates `README.md` containing project details and a version provenance note (`Created with BfxPM v...`).
+- **Author Information**: Used to populate `project.yml`, `LICENSE`, `SECURITY.md`, and `CITATION.cff`.
+- **Git Initialization**: When Git is enabled, BfxPM scaffolds an entire Open Source governance structure:
     - **Governance**: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`.
-    - **Visibility**: `SECURITY.md`, `SUPPORT.md`.
+    - **Visibility**: `SECURITY.md` (with your contact email), `SUPPORT.md`.
     - **Templates**: GitHub Issue and Pull Request templates in `.github/`.
     - **CI/CD**: Boilerplate GitHub Actions for CI and Versioning.
-- **ORCID ID**: If Git is enabled, BfxPM asks for your *ORCID ID* to ensure proper scientific attribution in your `CITATION.cff`.
+- **Scientific Attribution**: Populates `CITATION.cff` with your ORCID ID and author details.
+
+**Recommended Workflow After `bfxpm init`:**
+1. **Inspect Existing Files**: Run `bfxpm scan` to see file counts and size breakdown.
+2. **Organize Directory**: Run `bfxpm organize --clean` to automatically sort scripts, sequencing data, and outputs into their respective standard folders.
+3. *(Optional)* **Safety Snapshot**: If working in a messy directory with existing custom layouts before organizing, run `bfxpm map` first to create a rollback snapshot map.
 
 ### 2. Analytical Scaffolding
 BfxPM helps you transition from project setup to analysis by generating standard config and pipeline files.
@@ -120,8 +144,13 @@ bfxpm clean decompress
 ### 4. Organization and Visualization
 If your project gets messy, BfxPM's organization tools help you regain control.
 
+<p align="center">
+  <img src="assets/bfxpm_organize_demo.gif" width="700" alt="BfxPM Organize Demo">
+</p>
+
 - `bfxpm map`: Take a JSON snapshot of your current file locations before making changes.
-- `bfxpm organize`: Iteratively route loose files to their designated BfxPM subfolders.
+- `bfxpm organize`: Iteratively route loose files to their designated BfxPM subfolders. Use `--clean` / `--clean-empty` to automatically prune empty directories.
+- `bfxpm clean empty`: Scan project folders and safely delete empty or unused directories (`--yes` to run unattended).
 - `bfxpm tree`: View a beautiful, color-coded structure of your project in the terminal.
 
 #### The Project "Time Machine"
@@ -308,6 +337,70 @@ $ bfxpm --help
 │ flow         Record terminal sessions into scripts                                                                                              │
 │ deposit      Deposit project data to public repositories                                                                        │
 ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
-
 ```
+
+---
+
+### 8. Repository Security & Automated Secret Scanning
+
+BfxPM provides a built-in pre-commit and automated secret scanner to protect credentials, API keys, private tokens, and environment files from ever being leaked to GitHub or public remotes.
+
+```bash
+# Scan entire directory for exposed credentials
+bfxpm scan-secrets
+
+# Scan only git staged files before committing
+bfxpm scan-secrets --staged
+
+# CI/CD mode (fails with non-zero exit code if secrets are detected)
+bfxpm scan-secrets --ci
+
+# Install automated pre-commit hook into current Git repository
+bfxpm install-hook
+```
+
+#### What BfxPM Guards Against:
+- **AI Tokens**: Hugging Face (`hf_...`), OpenAI (`sk-...`), Google Gemini / AI Studio (`AIza...`)
+- **Developer Credentials**: GitHub Personal Access Tokens (`ghp_...`, `github_pat_...`), AWS Access Keys (`AKIA...`)
+- **Cryptographic Keys**: Private Key blocks (`-----BEGIN RSA/OPENSSH/PGP PRIVATE KEY-----`)
+- **Connection Strings**: Embedded database URIs (`postgres://`, `mysql://`, `mongodb://`)
+- **Sensitive Files**: Blocks `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa`, `id_ed25519`, `credentials.json`
+- **Deliberate Test Exceptions**: Append `# bfxpm:ignore` to any test fixture line to suppress warnings.
+
+---
+
+### 9. AI Blueprint & Specification Suite (AI-Assisted Development)
+
+For bioinformaticians and developers collaborating with AI tools (like Antigravity, Cursor, Claude Code, or Copilot), BfxPM provides a 15-stage AI Blueprint & Specification framework directly inside the `bfxpm ai` suite:
+
+```bash
+# View all 15 stages in the AI Blueprint playbook:
+bfxpm ai blueprint list
+
+# Scaffold all 15 specification templates into docs/specs/:
+bfxpm ai blueprint init
+
+# View and extract the exact AI system prompt for any stage:
+bfxpm ai blueprint prompt 06_AGENTS
+bfxpm ai blueprint prompt 12_MCP
+
+# Generate specifications using your configured AI provider:
+bfxpm ai blueprint generate 01_PRD --idea "Single-cell RNA-seq automated differential expression dashboard"
+```
+
+#### The 15 Blueprint Stages:
+1. `01_PRD.md` — Product Requirements Document (Problem, User Stories, Scope)
+2. `02_DESIGN.md` — Design System, UX, Color Tokens, Typography, States
+3. `03_ARCHITECTURE.md` — Tech Stack, Data Flow, Directory Hierarchy
+4. `04_DATABASE.md` — Schemas, Relational Models, Migrations
+5. `05_API.md` — REST/GraphQL Endpoints, Payloads, Status Codes
+6. `06_AGENTS.md` — AI Agents, System Prompts, Tool Access, Handoffs
+7. `07_README.md` — Developer Overview, Setup, and Quickstart
+8. `08_IMPLEMENTATION.md` — Step-by-step Development Checklist & Milestones
+9. `09_SETUP_INSTALLATION.md` — Environment, Docker/Conda, Dependencies
+10. `10_FEATURE_DEVELOPMENT.md` — Granular Feature Specs & Implementation Guides
+11. `11_AUTHENTICATION_SECURITY.md` — RBAC, Token Auth, Secret Hardening
+12. `12_MCP.md` — Model Context Protocol Servers, Tools & Schemas
+13. `13_INTEGRATIONS.md` — External APIs, S3/Cloud Storage, Webhooks
+14. `14_TESTING_QC.md` — Test Suites, Fixtures, Mock Data, Quality Control
+15. `15_DEBUGGING.md` — Troubleshooting Playbook, Error Signatures & Remediation

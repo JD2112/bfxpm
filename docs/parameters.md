@@ -15,9 +15,9 @@ BfxPM uses the `Typer` library to provide a rich CLI experience. The syntax is u
 
 | Command | Description |
 | :---: | :--- |
-| `bfxpm init` | Initializes a new project. Prompts for author name and GitHub username. If Git is enabled, it asks for your ORCID ID and scaffolds Open Source governance files (`LICENSE`, `CITATION.cff`, etc.) with your specific attribution. |
+| `bfxpm init` | Initializes a new project. Supports interactive setup or fully automated headless/scripted creation (`--name`, `--author`, `--email`, `--with-git`, `--with-mkdocs`, `--yes`). Auto-generates `README.md` with version provenance, and scaffolds Open Source governance (`LICENSE`, `CITATION.cff`, `SECURITY.md`, etc.). |
 | `bfxpm map` | Creates a JSON map of the current directory structure. Use `--rollback` or `-r` with a path to a map file to revert your files back to the structure recorded in that snapshot. |
-| `bfxpm organize` | Automatically routes scattered files (like `.fastq` to `data/raw_external/` or `.py` to `scripts/`) and intelligently prompts you on unknown directories. |
+| `bfxpm organize` | Automatically routes scattered files (like `.fastq` to `data/raw_external/` or `.py` to `scripts/`) and intelligently prompts on unknown directories. Use `--clean` / `--clean-empty` to automatically prune empty directories. |
 | `bfxpm projects` | Scans a root directory for all BfxPM projects. Displays a table with names, authors, dates, and file counts. Use `--html` to generate a standalone web index of your research portfolio. |
 | `bfxpm tree` | Outputs a visual, rich-text `tree` view of the current project directory. Use `--all` or `-a` to show hidden files (e.g. `.git`). |
 | `bfxpm report` | Generates HTML/Markdown summary reports containing git history metrics, file usage stats, directory layouts, and dumps out accompanying ` summary.json` and ` summary.yml` metadata files. |
@@ -61,6 +61,7 @@ Manage and clean project disk space.
 | Sub-command | Argument / Option | Description |
 | :--- | :--- | :--- |
 | `temp` | *None* | Automatically scans for `.sam` and `.tmp` files. Prompts before permanently deleting them. |
+| `empty` | `--yes`, `-y` | Scans for empty/unused folders left across the project and safely prunes them. |
 | `compress` | `--mode` | Lossless compression. `standard` (tar.gz), `genomic` (CRAM/POD5), or `best` (automatic). |
 | `decompress` | `--keep` | Restores archives (`.tar.gz`, `.gz`) and specialized formats (CRAM to BAM, POD5 to FAST5). |
 | `archive` | `[FOLDER_NAME]` | Moves an outdated or completed folder safely into an `archive/` internal silo to keep the root directory neat. |

@@ -1,0 +1,27 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ['--maxkb=5000']
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: bfxpm-security-scan
+        name: BfxPM Pre-commit Secret Scanner
+        entry: python3 -m bfxpm.commands.security_cmd scan-secrets --staged --ci
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: pytest-check
+        name: Pytest Unit Test Suite
+        entry: pytest
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+

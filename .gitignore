@@ -36,5 +36,31 @@ src/bfxpm/assets/git-essentials/Docker’s multi-architecture support is b.md
 src/bfxpm/assets/git-essentials/index.html
 src/bfxpm/assets/git-essentials/update_repo_mike*.sh
 
+# Scripts to ignore
+scripts/
+scripts/mkdocs.yml
+scripts/pyproject.toml
+scripts/pyproject_20261025_220513.toml
+scripts/project_tracker_20261025_220513.yaml
+scripts/generate_gif.py
+scripts/write_f1000_templates.py
+scripts/publish.py
+scripts/prepare_release_bundle.py
+
+
 # Release and distribution staging folders
 release_stage/
+notes/
+manuscript/
+
+# Proprietary Standalone Studio (JDCo)
+jdco-bfxpm-studio/
+bfxpm-studio/
+articles_protocols/
+Code-Security/
+CODING_DOCS/
+ROADMAP_v2.md
+doc/
+notebooks/
+results/
+testUI/

@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bfxpm"
-version = "1.0.1"
+version = "2.0.0"
 authors = [
-  { name="Jyotirmoy Das", email="jyotirmoy.das@example.com" },
+  { name="Jyotirmoy Das", email="jyotirmoy21@gmail.com" },
 ]
 description = "BfxPM: Bioinformatician's Project Manager for reproducible workflows."
 readme = "README.md"
