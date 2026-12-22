@@ -4,9 +4,12 @@ import zipfile
 import webbrowser
 import os
 from pathlib import Path
-from bfxpm.utils import console, get_project_dir, smart_confirm, smart_prompt
+from bfxpm.utils import console, get_project_dir, smart_confirm, smart_prompt, CONTEXT_SETTINGS
 
-deposit_app = typer.Typer(help="Deposit data/code to public repositories (Zenodo, FigShare, etc.)")
+deposit_app = typer.Typer(
+    help="Deposit data/code to public repositories (Zenodo, FigShare, etc.)",
+    context_settings=CONTEXT_SETTINGS,
+)
 
 REPOSITORIES = {
     "zenodo": "https://zenodo.org/deposit",

@@ -2,9 +2,9 @@ import typer
 import shutil
 import tarfile
 from pathlib import Path
-from bfxpm.utils import console, get_project_dir
+from bfxpm.utils import console, get_project_dir, CONTEXT_SETTINGS
 
-clean_app = typer.Typer(help="Manage and clean project disk space")
+clean_app = typer.Typer(help="Manage and clean project disk space", context_settings=CONTEXT_SETTINGS)
 
 @clean_app.command("temp")
 def clean_temp():
@@ -23,6 +23,35 @@ def clean_temp():
         for t in targets:
             t.unlink()
         console.print("[bold green]✔ Files deleted.[/bold green]")
+
+@clean_app.command("empty")
+def clean_empty(
+    yes: bool = typer.Option(False, "--yes", "-y", help="Do not prompt for confirmation")
+):
+    """Find and delete empty or unused folders in the project."""
+    d = get_project_dir()
+    protected = {".git", ".bfxpm", ".venv", "__pycache__"}
+    empty_dirs = []
+    for p in sorted(d.rglob("*"), key=lambda x: len(x.parts), reverse=True):
+        if p.is_dir() and not any(part in protected or part.startswith(".") for part in p.parts):
+            if not any(p.iterdir()):
+                empty_dirs.append(p)
+                
+    if not empty_dirs:
+        console.print("[green]No empty folders found. Everything is organized![/green]")
+        return
+        
+    console.print(f"[bold yellow]Found {len(empty_dirs)} empty directory/directories:[/bold yellow]")
+    for ed in empty_dirs:
+        console.print(f"- {ed.relative_to(d)}")
+        
+    if yes or typer.confirm("Delete these empty folders?"):
+        for ed in empty_dirs:
+            try:
+                ed.rmdir()
+            except OSError:
+                pass
+        console.print("[bold green]✔ Cleaned empty directories.[/bold green]")
 
 @clean_app.command("compress")
 def clean_compress(

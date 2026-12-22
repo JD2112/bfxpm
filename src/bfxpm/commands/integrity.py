@@ -1,9 +1,9 @@
 import typer
 import hashlib
 from pathlib import Path
-from bfxpm.utils import console, get_project_dir
+from bfxpm.utils import console, get_project_dir, CONTEXT_SETTINGS
 
-checksum_app = typer.Typer(help="Manage data integrity using checksums.")
+checksum_app = typer.Typer(help="Manage data integrity using checksums.", context_settings=CONTEXT_SETTINGS)
 
 def calculate_md5(file_path: Path):
     hash_md5 = hashlib.md5()

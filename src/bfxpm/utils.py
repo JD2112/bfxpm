@@ -1,8 +1,25 @@
 import typer
 from pathlib import Path
 from rich.console import Console
+from rich.theme import Theme
 
-console = Console()
+# Toad / Batrachian-inspired muted, calm terminal styling
+# Soft slates, calm sage green, muted amber, steel blue, charcoal
+toad_theme = Theme({
+    "info": "dim cyan",
+    "warning": "dark_orange",
+    "danger": "bold red",
+    "success": "bold green",
+    "primary": "bold bright_white",
+    "secondary": "dim white",
+    "accent": "bold steel_blue",
+    "meta": "dim #888888",
+    "header": "bold #48bfe3",
+})
+
+console = Console(theme=toad_theme)
+
+CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
 
 def smart_prompt(text, default=None, password=False):
     """A wrapper for typer.prompt that handles 'exit', 'q', and 'abort' to terminate cleanly."""

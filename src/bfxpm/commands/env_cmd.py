@@ -1,8 +1,8 @@
 import typer
 from pathlib import Path
-from bfxpm.utils import console, get_project_dir
+from bfxpm.utils import console, get_project_dir, CONTEXT_SETTINGS
 
-env_app = typer.Typer(help="Manage standard bioinformatics environments")
+env_app = typer.Typer(help="Manage standard bioinformatics environments", context_settings=CONTEXT_SETTINGS)
 
 @env_app.command("init")
 def env_init():

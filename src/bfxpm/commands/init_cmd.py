@@ -1,36 +1,79 @@
 import typer
 from pathlib import Path
 from bfxpm.utils import console, smart_prompt, smart_confirm
+from bfxpm import __version__
 
-def init_app():
-    """Initialize a new BfxPM project including folder structures and Git repository."""
+from typing import Optional
+
+def init_app(
+    project_name: Optional[str] = typer.Option(
+        None, "--name", "-n", "--project-name", help="Project directory name"
+    ),
+    author: Optional[str] = typer.Option(
+        None, "--author", "-a", help="Full name of author"
+    ),
+    email: Optional[str] = typer.Option(
+        None, "--email", "-e", help="Author email address"
+    ),
+    with_mkdocs: Optional[bool] = typer.Option(
+        None, "--with-mkdocs/--without-mkdocs", help="Initialize MkDocs documentation"
+    ),
+    with_git: Optional[bool] = typer.Option(
+        None, "--with-git/--without-git", help="Initialize Git repository"
+    ),
+    with_security_hook: Optional[bool] = typer.Option(
+        None, "--with-security-hook/--without-security-hook", help="Install automated secret scanning pre-commit hook"
+    ),
+    github_user: Optional[str] = typer.Option(
+        None, "--github-user", help="GitHub username (e.g. JD2112)"
+    ),
+    orcid: Optional[str] = typer.Option(
+        None, "--orcid", help="ORCID identifier"
+    ),
+    yes: bool = typer.Option(
+        False, "--yes", "-y", "--non-interactive", help="Run without interactive confirmation prompts (accept defaults/overwrite)"
+    ),
+):
+    """Initialize a new BfxPM project including folder structures, templates, and Git repository."""
     import yaml
     import shutil
-    import inspect
     from datetime import datetime
     from git import Repo
+    from bfxpm.security import install_git_hook
 
-    header = inspect.cleandoc("""
-         ┳┓•  ┏┓┳┳┓   ┳┓•  •  ┏          •    ┏┓    •      ┳┳┓            
-         ┣┫┓┏┓┃┃┃┃┃•  ┣┫┓┏┓┓┏┓╋┏┓┏┓┏┳┓┏┓╋┓┏┏  ┃┃┏┓┏┓┓┏┓┏╋  ┃┃┃┏┓┏┓┏┓┏┓┏┓┏┓
-         ┻┛┗┗┛┣┛┛ ┗•  ┻┛┗┗┛┗┛┗┛┗┛┛ ┛┗┗┗┻┗┗┗┛  ┣┛┛ ┗┛┃┗ ┗┗  ┛ ┗┗┻┛┗┗┻┗┫┗ ┛ 
-        """)
+    header = r"""
+▄ ▐▘  ▄▖▖  ▖   ▄ ▘  ▘  ▐▘         ▗ ▘  ▘    ▌    ▄▖     ▘    ▗   ▖  ▖            
+▙▘▜▘▚▘▙▌▛▖▞▌▖  ▙▘▌▛▌▌▛▌▜▘▛▌▛▘▛▛▌▀▌▜▘▌▛▘▌▀▌▛▌ ▛▘  ▙▌▛▘▛▌ ▌█▌▛▘▜▘  ▛▖▞▌▀▌▛▌▀▌▛▌█▌▛▘
+▙▘▐ ▞▖▌ ▌▝ ▌▖  ▙▘▌▙▌▌▌▌▐ ▙▌▌ ▌▌▌█▌▐▖▌▙▖▌█▌▌▌ ▄▌  ▌ ▌ ▙▌ ▌▙▖▙▖▐▖  ▌▝ ▌█▌▌▌█▌▙▌▙▖▌ 
+                                                       ▙▌                  ▄▌    
+    """
     console.print(f"[bold cyan]{header}[/bold cyan]")
     console.print(
         "[bold green]Purpose:[/bold green] Project Manager tool for Bioinformaticians"
     )
     console.print("[bold green]Developer:[/bold green] Jyotirmoy Das")
     console.print("[bold green]Maintainer:[/bold green] Jyotirmoy Das")
-    console.print("[bold green]Version:[/bold green] 0.1.0\n")
+    console.print(f"[bold green]Version:[/bold green] {__version__}\n")
 
-    author_name = smart_prompt("Enter your full name (First and Last Name)")
+    if not author:
+        if yes:
+            author_name = "Anonymous"
+        else:
+            author_name = smart_prompt("Enter your full name (First and Last Name)")
+    else:
+        author_name = author
 
     while True:
-        project_name = smart_prompt("Enter the project directory name")
+        if not project_name:
+            if yes:
+                project_name = "bfxpm_project"
+            else:
+                project_name = smart_prompt("Enter the project directory name")
+
         project_dir = Path.cwd() / project_name
 
         if project_dir.exists():
-            overwrite = smart_confirm(f"{project_name} already exists. Overwrite?")
+            overwrite = yes or smart_confirm(f"{project_name} already exists. Overwrite?")
             if overwrite:
                 shutil.rmtree(project_dir)
                 console.print(
@@ -39,6 +82,7 @@ def init_app():
                 break
             else:
                 console.print("Please enter a new project directory name.")
+                project_name = None
         else:
             break
 
@@ -76,14 +120,18 @@ def init_app():
     project_config = {
         "project_name": project_name,
         "author": author_name,
-        "version": "0.1.0",
+        "version": __version__,
         "description": "A new bioinformatics project.",
     }
     with open(project_dir / "project.yml", "w") as f:
         yaml.dump(project_config, f, sort_keys=False)
 
     # --- MkDocs Scaffolding ---
-    init_mkdocs = smart_confirm("Do you want to initialize MkDocs for this project?")
+    if with_mkdocs is None:
+        init_mkdocs = False if yes else smart_confirm("Do you want to initialize MkDocs for this project?")
+    else:
+        init_mkdocs = with_mkdocs
+
     if init_mkdocs:
         mkdocs_asset_dir = Path(__file__).parent.parent / "assets" / "mkdocs"
         if mkdocs_asset_dir.exists():
@@ -112,24 +160,51 @@ def init_app():
                 p.write_text(text)
                 
             console.print("[bold green]✔[/bold green] MkDocs documentation scaffolded in [bold cyan]docs/[/bold cyan].")
-            
-            # Add mkdocs-material to pyproject.toml if it exists in current project root
-            # (Assuming we want to influence the project being initialized)
-            # Actually, the user likely wants it in their global/installer environment or the project metadata.
-            # We'll add a note in project.yml or try to update a local pyproject.toml if the user creates one.
-            # For now, let's just make sure the user knows they need mkdocs-material.
             console.print("[bold yellow]Tip:[/bold yellow] Install with 'pip install mkdocs-material' to build the site.")
 
+    # --- Initial README.md Scaffolding (Issue #7 & Issue #5) ---
+    readme_path = project_dir / "README.md"
+    if not readme_path.exists():
+        readme_content = f"""# {project_name}
+
+{project_config.get('description', 'A bioinformatics project.')}
+
+## Author
+- **{author_name}**
+
+## Project Structure
+Standard BfxPM directory structure:
+- `scripts/` - Workflow pipelines (Nextflow, Snakemake, Docker scripts)
+- `data/` - Raw external and internal data
+- `results/` - Figures, reports, and summary tables
+- `logs/` - Execution logs and run notes
+- `notebooks/` - Exploratory notebooks (.ipynb, .qmd, .rmd)
+
+---
+*Created with [BfxPM](https://github.com/JD2112/bfxpm) v{__version__}*
+"""
+        readme_path.write_text(readme_content)
+
     # --- Git Scaffolding ---
-    init_git = smart_confirm(
-        "Do you want to initialize a Git repository for this project?"
-    )
+    if with_git is None:
+        init_git = False if yes else smart_confirm(
+            "Do you want to initialize a Git repository for this project?"
+        )
+    else:
+        init_git = with_git
+
     if init_git:
-        github_user = smart_prompt("Enter your GitHub username (e.g. JD2112)")
-        orcid_id = smart_prompt("Enter your ORCID ID (e.g. 0000-0000-0000-0000)", default="0000-0000-0000-0000")
+        if not github_user:
+            github_user_val = "JD2112" if yes else smart_prompt("Enter your GitHub username (e.g. JD2112)")
+        else:
+            github_user_val = github_user
+
+        if not orcid:
+            orcid_id_val = "0000-0000-0000-0000" if yes else smart_prompt("Enter your ORCID ID (e.g. 0000-0000-0000-0000)", default="0000-0000-0000-0000")
+        else:
+            orcid_id_val = orcid
 
         ignore_content = "# Ignore unnecessary files\n*.log\n*.tmp\n*.DS_Store\n__pycache__/\n.bfxpm/\ndata/\nresults/\nintermediate/\nscratch/\n"
-        # If mkdocs was initialized, we might want to keep the documentation
         with open(project_dir / ".gitignore", "w") as f:
             f.write(ignore_content)
 
@@ -173,6 +248,13 @@ def init_app():
                 l_text = l_text.replace("[fullname]", author_name)
                 license_path.write_text(l_text)
 
+            security_path = project_dir / "SECURITY.md"
+            if security_path.exists():
+                sec_text = security_path.read_text()
+                sec_email = email if email else (f"{author_name.lower().replace(' ', '.')}@example.com")
+                sec_text = sec_text.replace("oss@jessesquires.com", sec_email)
+                security_path.write_text(sec_text)
+
             citation_path = project_dir / "CITATION.cff"
             if citation_path.exists():
                 name_parts = author_name.split()
@@ -182,7 +264,7 @@ def init_app():
                 c_text = citation_path.read_text()
                 c_text = c_text.replace("[FAMILY_NAME]", family_name)
                 c_text = c_text.replace("[GIVEN_NAME]", given_name)
-                c_text = c_text.replace("0000-0000-0000-0000", orcid_id)
+                c_text = c_text.replace("0000-0000-0000-0000", orcid_id_val)
                 c_text = c_text.replace("[PROJECT_NAME]", project_name)
                 c_text = c_text.replace("[DATE]", datetime.now().strftime('%Y-%m-%d'))
                 citation_path.write_text(c_text)
@@ -192,7 +274,7 @@ def init_app():
                     try:
                         text = p.read_text(encoding="utf-8")
                         if "JD2112" in text:
-                            p.write_text(text.replace("JD2112", github_user), encoding="utf-8")
+                            p.write_text(text.replace("JD2112", github_user_val), encoding="utf-8")
                     except (UnicodeDecodeError, PermissionError):
                         pass
                 
@@ -202,6 +284,23 @@ def init_app():
             if is_new_repo:
                 console.print(f"Git repository initialized in [bold cyan]{project_dir}[/bold cyan].")
             console.print(f"[bold green]✔[/bold green] Setup successful, template files copied from git-essentials.")
+
+            # --- Pre-commit Security Hook Prompt & Setup ---
+            if with_security_hook is None:
+                enable_hook = True if yes else smart_confirm(
+                    "Enable automated pre-commit secret scanning hook (blocks leaked tokens & API keys)?",
+                    default=True
+                )
+            else:
+                enable_hook = with_security_hook
+
+            if enable_hook:
+                success, hook_path = install_git_hook(project_dir)
+                if success:
+                    console.print("[bold green]✔[/bold green] Automated pre-commit secret scanner enabled in [bold cyan].git/hooks/pre-commit[/bold cyan].")
+                else:
+                    console.print(f"[bold yellow]Notice:[/bold yellow] Could not install pre-commit hook: {hook_path}")
+
         except Exception as e:
             console.print(f"[bold red]Failed to initialize git repository: {e}[/bold red]")
     else:

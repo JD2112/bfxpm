@@ -10,6 +10,9 @@ def organize(
     recursive: bool = typer.Option(
         True, "--recursive", "-r", help="Organize files recursively"
     ),
+    clean_empty: bool = typer.Option(
+        False, "--clean", "--clean-empty", help="Automatically delete empty or unused folders left after organizing"
+    ),
 ):
     """Organize scattered files and handle unknown directories into a BfxPM project."""
     source_dir = Path(path).resolve()
@@ -266,6 +269,14 @@ def organize(
             is_empty = not any(item.iterdir())
             empty_msg = " (empty)" if is_empty else ""
 
+            if clean_empty and is_empty:
+                try:
+                    item.rmdir()
+                    console.print(f"[red]Deleted empty folder '{item.name}'.[/red]")
+                except Exception as e:
+                    console.print(f"[red]Could not delete '{item.name}': {e}[/red]")
+                continue
+
             console.print(
                 f"\n[bold yellow]Unknown directory detected:[/bold yellow] [cyan]{item.name}[/cyan]{empty_msg}"
             )
@@ -295,17 +306,6 @@ def organize(
                     console.print(f"[red]Deleted '{item.name}'.[/red]")
             else:
                 console.print(f"[dim]Skipped '{item.name}'.[/dim]")
-
-    dest_msg = (
-        f" into [bold cyan]{target_root.name}[/bold cyan]"
-        if target_root != source_dir
-        else ""
-    )
-    console.print(
-        f"\n[bold green]✔ Organized {moved_count} files{dest_msg}.[/bold green]"
-    )
-    if target_root != source_dir:
-        console.print(f"Check your folder: [bold cyan]{target_root.name}[/bold cyan]")
 
     dest_msg = (
         f" into [bold cyan]{target_root.name}[/bold cyan]"

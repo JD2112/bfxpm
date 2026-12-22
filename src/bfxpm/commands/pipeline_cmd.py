@@ -1,8 +1,8 @@
 import typer
 from pathlib import Path
-from bfxpm.utils import console, get_project_dir
+from bfxpm.utils import console, get_project_dir, CONTEXT_SETTINGS
 
-pipeline_app = typer.Typer(help="Scaffold analysis pipelines")
+pipeline_app = typer.Typer(help="Scaffold analysis pipelines", context_settings=CONTEXT_SETTINGS)
 
 @pipeline_app.command("snakemake")
 def pipeline_snakemake():

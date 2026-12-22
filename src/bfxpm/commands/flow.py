@@ -2,9 +2,9 @@ import typer
 import time
 import json
 from pathlib import Path
-from bfxpm.utils import console, get_project_dir
+from bfxpm.utils import console, get_project_dir, CONTEXT_SETTINGS
 
-flow_app = typer.Typer(help="Record your terminal session into reproducible scripts.")
+flow_app = typer.Typer(help="Record your terminal session into reproducible scripts.", context_settings=CONTEXT_SETTINGS)
 
 @flow_app.command("start")
 def start():

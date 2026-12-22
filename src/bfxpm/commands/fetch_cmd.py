@@ -1,9 +1,9 @@
 import typer
 import shutil
 import subprocess
-from bfxpm.utils import console, get_project_dir
+from bfxpm.utils import console, get_project_dir, CONTEXT_SETTINGS
 
-fetch_app = typer.Typer(help="Fetch and route external biological data")
+fetch_app = typer.Typer(help="Fetch and route external biological data", context_settings=CONTEXT_SETTINGS)
 
 @fetch_app.command("sra")
 def fetch_sra(srr: str):
