@@ -1,7 +1,7 @@
 site_name: BfxPM (Bioinformatician's Project Manager)
 site_description: An active CLI manager for bioinformatics project scaffolding, file routing, cleaning, and reporting.
 site_author: Jyotirmoy Das
-repo_url: https://github.com/JD2112/bioinformatics_project_manager
+repo_url: https://github.com/JD2112/bfxpm
 edit_uri: ""
 
 theme:

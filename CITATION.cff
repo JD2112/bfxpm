@@ -5,8 +5,8 @@ authors:
     given-names: Jyotirmoy
     orcid: https://orcid.org/0000-0002-5649-4658
 title: "bfxpm"
-version: v1.0.1
+version: v2.0.0
 identifiers:
   - type: doi
     value: 10.5281/zenodo.20590854
-date-released: 2026-06-08
+date-released: 2026-12-22

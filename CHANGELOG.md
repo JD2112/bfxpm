@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-22
+
+### Added
+- **Electronic Lab Notebook (`bfxpm notebook`)**: Create, list, capture modified files/checksums, convert entries to Quarto (`.qmd`), and sync notebooks to MkDocs, backed by 10 domain templates.
+- **AI Blueprint Suite (`bfxpm ai blueprint` / `spec`)**: 15-stage AI specification templates with `list`, `init`, `prompt`, and `generate` subcommands.
+- **Repository Security (`bfxpm security`)**: Secret and credential scanner (`scan` / `guard`), pre-commit hook installer (`hook`), and GitHub Actions security workflow.
+- **Non-interactive Initialization & Cleanup**: Scriptable `bfxpm init` flags, automatic `README.md` generation with `bfxpm` version attribution, and `bfxpm clean empty` / `organize --clean-empty`.
+- **CI & Pre-commit**: Added GitHub Actions test matrix (`.github/workflows/ci.yml`) and `.pre-commit-config.yaml`.
+
+### Changed
+- **CLI Architecture**: Deduplicated root commands into domain groups (`security`, `notebook` with hidden `eln` alias), sorted help alphabetically, and enabled `-h` alongside `--help` globally.
+- **Metadata Alignment**: Synchronized version `2.0.0` across `pyproject.toml`, `src/bfxpm/__init__.py`, `conda/meta.yaml`, and `CITATION.cff`, and fixed repository URLs in `README.md` and `mkdocs.yml`.
+
+### Security
+- Replaced hardcoded credentials in `src/bfxpm/assets/git-essentials/rsconnect.md` with environment variable lookups.
+- Updated `SECURITY.md` vulnerability reporting policy.
+
 ## [1.0.1] - 2026-04-23
 
 ### Changed

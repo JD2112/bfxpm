@@ -124,7 +124,7 @@ BfxPM follows a modular, production-grade architecture:
 To set up for contributions:
 
 ```bash
-git clone https://github.com/jyoda68/bfxpm.git
+git clone https://github.com/JD2112/bfxpm.git
 cd bfxpm
 python -m venv .venv
 source .venv/bin/activate
